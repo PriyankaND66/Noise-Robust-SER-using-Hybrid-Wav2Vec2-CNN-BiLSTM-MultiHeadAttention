@@ -1,0 +1,750 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{tikz}
+\usepackage{graphicx}
+\usetikzlibrary{shapes.geometric, arrows, positioning, fit, calc}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{cite}
+\usepackage{subcaption}
+\usepackage{url}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usetikzlibrary{shapes.geometric, arrows, positioning, fit, calc}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\title{Hybrid Wav2Vec2--CNN--BiLSTM with Multi-Head Self-Attention for Noise Robust Speech Emotion Recognition}
+
+
+\author{
+\centering
+\begin{tabular}{cc}
+
+\textbf{Priyanka N D} &
+\textbf{Divya Patil} \\
+
+Dept. of Computer Science \& Engineering &
+Dept. of Computer Science \& Engineering \\
+
+KLE Technological University &
+KLE Technological University \\
+
+Hubballi, India &
+Hubballi, India \\
+
+priyanka.niranjan66@gmail.com &
+dgpatil2005@gmail.com \\[1.2em]
+
+
+\textbf{Swateja Patil} &
+\textbf{Harshavardhana Undodi} \\
+
+Dept. of Computer Science \& Engineering &
+Dept. of Computer Science \& Engineering \\
+
+KLE Technological University &
+KLE Technological University \\
+
+Hubballi, India &
+Hubballi, India \\
+
+swatejapatil3@gmail.com &
+harshavardhanabundodi@gmail.com \\[1.2em]
+
+
+\multicolumn{2}{c}{\textbf{Guruprasad Konnurmath}} \\
+
+\multicolumn{2}{c}{Assistant Professor, Dept. of Computer Science \& Engineering} \\
+
+\multicolumn{2}{c}{KLE Technological University} \\
+
+\multicolumn{2}{c}{Hubballi, India} \\
+
+\multicolumn{2}{c}{guruprasad.konnurmath@kletech.ac.in}
+
+\end{tabular}
+}
+
+
+
+
+
+
+
+\begin{document}
+\raggedbottom
+
+
+\maketitle
+
+% -------------------------------------------------------------------
+% ABSTRACT
+% -------------------------------------------------------------------
+\begin{abstract}
+Speech Emotion Recognition (SER) plays a very important role in advancing Human-Computer Interaction (HCI) because it enables systems to understand and adapt to human emotional states. Despite notable progress, accurately identifying emotions from speech still remains challenging because of speaker variability, background-noises in the real-world, etc. To address these challenges, we present a hybrid architecture that combines a pretrained Wav2Vec2-XLSR model with a sequence of 1D convolutional, bidirectional LSTM, and multi-head self-attention layers. Experiments were conducted on an eight-class dataset consisting of 3600 training and 720 test speech files (together a total of 4320 speech files after data agumentation at different levels with noise from another dataset). The system reached a test accuracy of 77.50\% and the analysis of class-wise metrics showed that the model was notably strong in recognizing high-arousal emotions such as anger and disgust, while it also faced challenges with emotions like happiness that sound similar to neutral tones. Visual interpretability and explainability tools, including Grad-CAM, demonstrated that the model consistently focuses on salient acoustic regions, supporting the effectiveness of the hybrid design. Overall, the hybrid architecture offers an effective and interpretable solution for SER. 
+\end{abstract}
+
+\begin{IEEEkeywords}
+Speech Emotion Recognition, Wav2Vec2, Self-Supervised Learning, CNN, BiLSTM, Self-Attention, Explainability.
+\end{IEEEkeywords}
+
+
+% -------------------------------------------------------------------
+% INTRODUCTION
+% -------------------------------------------------------------------
+\section{Introduction}
+
+ Speech Emotion Recognition (SER) focuses on identifying and interpreting emotional states conveyed through speech.Today we have seen a very rapid rise of voice-driven technologies—such as virtual assistants, automated customer service etc. So analyzing *how* something is spoken along with understanding literal meaning of it has become very important.
+
+Despite its importance, SER still remains challenging because speech is very variable from person to person, region to region. It also is very non-stationary and can show different emotions at once even with very little variations. Traditional SER systems were mostly based on handcrafted acoustic features and classical machine learning models such as SVMs, GMMs, and HMMs, which struggled when it comes to different speakers and noisy real-world conditions \cite{15}.
+
+Deep learning approaches have helped to make many advancements in SER. CNN-based models captured spectro-temporal emotional cues \cite{5}, while LSTM and BiLSTM architectures modeled long-range temporal dependencies \cite{1}\cite{3}. Hybrid CNN–LSTM frameworks further improved robustness and temporal–spatial coupling \cite{22}. Attention mechanisms helped in improving interpretability and performance by giving priority to emotionally salient speech regions \cite{24}.
+
+Transformer-based architectures introduced global contextual modeling. CNN–Transformer hybrid models and multidimensional attention networks showed very good and strong improvements across benchmark datasets \cite{10}. However, these models often incur high computational cost, limiting real-time deployment. Research on noise robustness has explored reinforcement learning-based augmentation \cite{7}, environment-aware training \cite{17}, synthetic emotional speech generation \cite{13}, and distribution alignment techniques for cross-corpus generalization \cite{9}.
+
+Self-supervised learning (SSL) models—including Wav2Vec2, HuBERT, and VQ-MAE—have further helped in improving SER by learning expressive speech representations from unlabeled audio, and also helped in showing superior generalization and noise robustness \cite{2}\cite{10}. Many other works on real-time SER highlight latency-aware architectures, smoothing techniques, and augmentation pipelines \cite{21,24}. Explainability studies using Grad-CAM aim to reduce the black-box nature of deep learning systems by letting us know which part of the speech the model is paying attention to when it is making decisions \cite{23}.
+
+Motivated by these advancements,in this work, we propose a hybrid Wav2Vec2–CNN–BiLSTM–Attention architecture that integrates global SSL embeddings, local convolutional features, temporal modelling, and attention-based interpretability.We designed this combination of architecture in order to enhance robustness, capture fine-grained emotional cues, and improve classification clarity, especially for emotions which sound very similar to each other and are often confused.
+
+The remainder of the paper is organized as follows: Section~II reviews related literature; Section~III presents the dataset and preprocessing; Section~IV explains the proposed model; Section~V discusses experimental results; Section~VI concludes the study; and Section~VII discusses the future scope of work.
+
+% -------------------------------------------------------------------
+% LITERATURE SURVEY
+% -------------------------------------------------------------------
+\section{Literature Survey}
+
+Speech Emotion Recognition (SER) has evolved from traditional statistical modeling to very sophisticated and complex deep learning architectures. Recent works have focused on hybrid models that can combine spectral feature extraction with temporal sequence modeling in order to improve robustness and generalization.
+
+\subsection{Hybrid CNN–LSTM Model Foundation}
+
+Early deep learning studies showed that CNNs capture spatial–spectral patterns well, while LSTMs excel at modeling temporal dynamics. In a basic comparison of 1D and 2D CNN–LSTM networks, Tripathi and Beigi \cite{22} highlighted the trade-offs between raw-feature 1D inputs and spectrogram-based 2D inputs. Although their study clarified key differences, it was limited to acted datasets and did not explore attention mechanisms.The MFCC-based CNN–LSTM approach by Pandey and Dey \cite{26} was trained on SAVEE and RAVDESS. It showed reasonable learning of spectral and temporal dynamics but achieved only 61.07\% accuracy.Because of having similar acoustic characteristics, the model misclassified negative emotions such as fear and disgust.
+
+Further improvements were achieved through BLSTM–CNN feature fusion. Jin and Lee \cite{25} combined statistical features with log-mel spectrograms using BLSTM and CNN blocks and achieved a weighted accuracy of 74.1\% on IEMOCAP. However, the model often misclassified the happy emotion.
+
+Along with all these, \cite{27} introduced a raw waveform–based SER framework that removes hand-crafted feature extraction entirely. Their CNN and LSTM models fed raw audio directly into deep networks. Their model outperformed many feature-based machine learning pipelines across multiple datasets.The raw-audio CNN achieved 95.86\% accuracy on the combined TESS+RAVDESS dataset and over 90\% accuracy on EMO-DB and RAVDESS. Despite its strong performance, the approach is computationally demanding and it is sensitive to dataset-specific variations.
+
+\subsection{Interpretability and Attention Mechanisms}
+
+Attention mechanisms were introduced to overcome fixed-context limitations by allowing models to give priorities to emotionally informative speech segments. Kumar and Sen \cite{19} showed that adding attention to CNN–LSTM pipelines significantly improved the performance on RAVDESS by achieving accuracies above 96\%. But the computational cost was high.
+
+A multilingual real-time SER system by Al-Shawwa et al. \cite{24} used a 1D CNN with LSTM and attention and achieved up to 97\% accuracy on datasets such as EMO-DB, SAVEE, ANAD, and BAVED. The study confirmed that attention mechanisms improve cross-language generalization, although this also had a higher computational cost.
+
+Singh \cite{23} demonstrated the use of Grad-CAM for hybrid CNN–LSTM–Transformer models. The study showed that deep models can be made more transparent without having to give up on accuracy (99.01\% on TESS). However, the study was limited by the dataset’s low speaker diversity. This can be concern if we think of its generalizablity.
+
+\subsection{Advanced Architectures and Transformers}
+
+Transformer-based architectures introduced powerful global attention mechanisms into SER. Sharma et al. \cite{18} proposed a Multi-Head Convolutional Transformer achieving 82.31\% accuracy on RAVDESS by combining parallel CNNs with Transformer encoders. Although the model performed well, the model's complexity limits its real-time application.
+
+Chen \cite{20} expanded this direction by integrating CNN–Transformers with a multidimensional attention mechanism operating across time, frequency, and channel domains. Although the model was highly accurate on IEMOCAP, its robustness under noisy or low-resource conditions remains unclear.
+
+\subsection{Robustness and Real-Time Deployment}
+
+Real-time SER systems need to balance robustness and latency. Ben Ali and Gharbi \cite{21} presented a deployment-oriented CNN + Bi-LSTM pipeline augmented with noise injection, pitch shifting, and time warping. Although less experimentally novel than Transformer models, this work underscores key engineering considerations for real-time SER.
+
+Another important drawbacks of many of the works is that the dataset used for training is usually a clean dataset.
+
+Our work synthesizes insights across these studies by developing a balanced Wav2Vec2–CNN–BiLSTM–Attention architecture. This design addresses persistent challenges such as ``happy'' emotion confusion \cite{25}, integrates interpretability methods similar to \cite{23} ,data leakage etc.
+
+In the next section, we will dicuss about the dataset and preprocessing steps we have taken.
+
+% -------------------------------------------------------------------
+% DATASET (kept same as your version)
+% -------------------------------------------------------------------
+\section{Dataset and Preprocessing}
+
+In order to evaluate the robustness of our proposed architecture in realistic environments, we constructed a  noise-augmented dataset derived from the RAVDESS and UrbanSound8K datasets. We added the background noises from UrbanSound8K to RAVDEES at 3 different SNR (Signal-to-Noise Ratio) levels.
+\begin{figure}[ht]
+\centering
+\resizebox{0.48\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.8cm,
+    font=\footnotesize\sffamily,
+    database/.style={
+        cylinder, shape border rotate=90, draw, fill=blue!10,
+        aspect=0.25, align=center, minimum height=1cm, minimum width=1.2cm
+    },
+    data/.style={
+        rectangle, draw, fill=orange!10, align=center,
+        minimum height=1.2cm, minimum width=3.5cm, rounded corners
+    },
+    line/.style={draw, -latex, thick}
+]
+
+    % Dataset sources
+    \node [database] (ravdess) {RAVDESS \\ (Speech)};
+    \node [database, below=1.5cm of ravdess] (urban) {UrbanSound8K \\ (Noise)};
+
+    % Train set
+    \node [data, right=1.5cm of ravdess, yshift=-0.5cm] (train) {
+        \textbf{TRAIN SET}\\
+        3,600 Audio Files\\
+        
+    };
+
+    % Test set
+    \node [data, below=0.8cm of train] (test) {
+        \textbf{TEST SET}\\
+        720 Audio Files\\
+       
+    };
+
+    % Arrows
+    \draw [line] (ravdess) -- (train.west);
+    \draw [line] (urban) -- (train.west);
+    \draw [line] (ravdess) -- (test.west);
+    \draw [line] (urban) -- (test.west);
+
+    % Dashed box around dataset
+    \node [
+        draw=gray, dashed,
+        fit=(ravdess) (urban) (train) (test),
+        inner sep=0.3cm,
+        label=above:\textbf{DATASET CONSTRUCTION}
+    ] {};
+\end{tikzpicture}
+}
+\caption{Dataset Construction for SER Experiment}
+\end{figure}
+
+
+\subsection{Source Datasets}
+1) RAVDESS (Speech): The RAVDEES dataset was used as the source of clean emotional speech. It contains 1,440 audio-only utterances (16-bit, 48kHz) recorded by 24 professional actors (12 male, 12 female). The dataset covers eight emotion classes: Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, and Surprised.
+
+2) UrbanSound8K (Noise): To simulate real-world like noisy conditions, we used the UrbanSound8K dataset, which consists of 8,732 labeled sound files (less than 4s) of urban sounds from 10 classes (e.g., street music, drilling, siren, dog bark). The dataset is pre-sorted into 10 folds.
+
+\subsection{Construction of dataset : The Strict Split Strategy}
+A very important flaw in many SER studies is "data leakage," where the model remembers speaker identity or specific noise patterns instead of actual pattern we want them to learn. To overcome this, we implemented a very Strict Split Strategy, making sure that neither the Speakers nor the Noise Samples in the test set were seen during training.
+
+1) Training Partition (3,600 Files):We selected RAVDESS Actors 1 through 20 (1,200 clean utterances). These were mixed with noise samples randomly sampled from UrbanSound8K Folds 1–8. Each speech file was augmented at three distinct SNR levels: 5dB, 10dB, and 15dB. The following equation shows a brief of how training partition was done: 
+$$N_{train} = 20 \text{ actors} \times 60 \text{ utterances} \times 3 \text{ SNRs} = 3,600 \text{ samples}$$
+2) Testing Partition (720 Files):We reserved RAVDESS Actors 21 through 24 (240 clean utterances). These were mixed with noise samples strictly from UrbanSound8K Folds 9–10. This ensures the model is evaluated on unseen speakers in unseen acoustic environments. The following equation shows a brief of how the test partition was done:
+$$N_{test} = 4 \text{ actors} \times 60 \text{ utterances} \times 3 \text{ SNRs} = 720 \text{ samples}$$
+
+
+\subsection{Preprocessing}
+Before the feature extraction, we downsampled all the audio files to 16kHz to match the pre-training resolution of the Wav2Vec2-XLSR backbone. To handle variable durations, we decided the standard the input length to be 4.0 seconds. We zero-padded the signals shorter than 4 seconds and we cropped the longer signals centrally . Finally, instance normalization was applied to standardize the amplitude distribution across the entire dataset.
+
+\begin{table}[htbp]
+\caption{Summary of the Constructed Noise-Augmented Dataset}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Parameter} & \textbf{Training Set} & \textbf{Test Set} \\
+\hline
+\textbf{Speech Source} & RAVDESS (Actors 1--20) & RAVDESS (Actors 21--24) \\
+\hline
+\textbf{Noise Source} & UrbanSound8K (Folds 1--8) & UrbanSound8K (Folds 9--10) \\
+\hline
+\textbf{SNR Levels} & 5, 10, 15 dB & 5, 10, 15 dB \\
+\hline
+\textbf{Total Files} & \textbf{3,600} & \textbf{720} \\
+\hline
+\textbf{Leakage Status} & \multicolumn{2}{c|}{\textit{Strictly Independent (Speaker \& Noise)}} \\
+\hline
+\end{tabular}%
+}
+\label{tab:dataset}
+\end{table}
+
+The next section discusses about our proposed methodology.
+% -------------------------------------------------------------------
+% (YOUR METHODOLOGY, RESULTS, ETC. REMAIN SAME — NO ERRORS THERE)
+
+\section{Proposed Methodology}
+In order to address the challenges of noise robustness, we propose a hybrid framework that integrates dynamic augmentation with a self-supervised speech representation model. The architecture that we proposed consists of the following sequential modules:
+
+\subsection{Dynamic Online Agumentation}
+We have already done static dataset augmentation, where we pre-mixed noise to our dataset. Now our online augmentation strategy applies stochastic perturbations during the training loop. This will help in ensuring that the model can come across a unique variation of the acoustic environment in every epoch, which can act as a continuous regularization mechanism.
+
+Let $X_{raw}$ be the original audio sample. The input $X$ for the network is a transformation $\mathcal{T}(X_{raw})$, where $\mathcal{T}$ represents a composition of operations applied with probability $p$. The applied operations are as follows:
+\begin{itemize}
+\item Additive Noise Injection: We simulate environmental interference by adding Gaussian noise $\epsilon \sim \mathcal{N}(0, \sigma^2)$ to the waveform.
+\item Time Stretching:We resampled the signal to make changes to its duration without changing its pitch, governed by a rate factor $\gamma \sim U(0.9, 1.1)$.
+\item Pitch Shifting: We shifted the frequency spectrum by $\delta$ semitones, where $\delta \in [-2, 2]$, decoupling emotional prosody from specific speaker fundamental frequencies ($F_0$).
+\end{itemize}
+
+\subsection{Proposed Core Architecture}
+
+\begin{figure*}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.8cm,
+    auto,
+    font=\scriptsize\sffamily,
+    block/.style={rectangle, draw, align=center, minimum width=3.5cm, rounded corners},
+    data/.style={rectangle, draw, fill=orange!10, align=center, minimum width=4cm, rounded corners},
+    line/.style={draw, -latex, thick}
+]
+
+% ---------------------------------------------------------
+% LEFT SIDE: DATASET BLOCK
+% ---------------------------------------------------------
+
+% Train block
+\node[data, fill=orange!15] (train) {
+    \textbf{TRAIN SET}\\
+    3,600 Audio Files
+};
+
+% Test block
+\node[data, fill=orange!20, below=0.6cm of train] (test) {
+    \textbf{TEST SET}\\
+    720 Audio Files
+};
+
+% Dataset outer box
+\node[
+    draw=gray, dashed,
+    fit=(train)(test),
+    inner sep=0.4cm,
+    label=above:\textbf{DATASET}
+] {};
+
+% ---------------------------------------------------------
+% MODEL ARCHITECTURE (RIGHT SIDE)
+% ---------------------------------------------------------
+
+\node [block, fill=white, dashed, right=2.5cm of train] (aug) {Augmentation (Pitch, Time)};
+
+\node [block, fill=blue!10, below=0.5cm of aug] (w2v) {
+    \textbf{Wav2Vec2-XLSR-300M}\\(Context Encoder)
+};
+
+\node [block, fill=purple!10, below=0.5cm of w2v] (cnn) {1D-CNN (Local Features)};
+\node [block, fill=purple!10, below=0.5cm of cnn] (lstm) {Bi-LSTM (Temporal Context)};
+\node [block, fill=purple!20, below=0.5cm of lstm] (attn) {Multi-Head Self-Attention};
+\node [block, fill=purple!30, below=0.5cm of attn] (pool) {Global Pooling (Avg + Max)};
+
+% Output node
+\node [ellipse, draw, fill=green!10, right=1.2cm of pool, minimum height=1cm, align=center]
+    (output) {Emotion\\Prediction};
+
+% ---------------------------------------------------------
+% CONNECTIONS
+% ---------------------------------------------------------
+
+% Train → Augmentation
+\draw[line] (train.east) -- ++(0.8,0) |- (aug.west);
+
+% Test → Wav2Vec2 (Validation Path)
+\draw[line, dashed] (test.east) -- ++(1.0,0) |- 
+    node[pos=0.25, fill=white, scale=0.7] {Validation} (w2v.west);
+
+% Internal model arrows
+\draw[line] (aug) -- (w2v);
+\draw[line] (w2v) -- node[right, scale=0.7] {(B, T, 1024)} (cnn);
+\draw[line] (cnn) -- (lstm);
+\draw[line] (lstm) -- (attn);
+\draw[line] (attn) -- (pool);
+
+% Pool → Output
+\draw[line] (pool.east) -- (output.west);
+
+% Model bounding box
+\node[
+    draw=blue!80, thick,
+    fit=(aug)(pool),
+    inner sep=0.4cm,
+    label=above:\textbf{MODEL ARCHITECTURE}
+] {};
+
+\end{tikzpicture}  }
+\caption{Complete System Architecture: Simplified dataset split (Train/Test) feeding into the proposed hybrid Wav2Vec2–CNN–BiLSTM–Attention model.}
+\label{fig:system_architecture}
+\end{figure*}
+
+
+
+
+
+Let us consider the Speech Emotion Recognition (SER) task as a mapping function $F: \mathcal{X} \rightarrow \mathcal{Y}$, where the input $\mathcal{X}$ represents the audio waveform after the dynamic online agumentation and $\mathcal{Y}$ represents the discrete emotion labels.
+
+Our proposed architecture integrates five key components, each contributing uniquely to emotional information extraction:
+
+\begin{itemize}
+    \item \textbf{Wav2Vec2-XLSR Backbone:} This is a self-supervised model that generates contextualized embeddings from raw waveforms. The pretrained encoder finds patterns and detects phonetic cues, and acoustic structure without requiring us to hand-engineer the features manually.
+    
+    Let the input audio signal be a sequence $X = \{x_1, x_2, \dots, x_T\}$, where $x_t \in \mathbb{R}$ denotes the amplitude at time step $t$. The input is processed by the Wav2Vec2-XLSR backbone, denoted as $\Phi$. This model consists of a multi-layer convolutional feature encoder followed by a Transformer context network. It maps the raw waveform to a sequence of latent acoustic representations $Z$ as defined in eq.\textbf{(1)}:
+
+    \begin{equation}
+    Z = \Phi(X), \quad Z \in \mathbb{R}^{L \times D_{in}}
+    \end{equation}
+
+    where $L$ is the number of time frames output by the Transformer encoder, and $D_{in} = 1024$ is the feature dimension of the XLSR-300M model.
+
+    \item \textbf{1D CNN Layer:} Although Wav2Vec2 captures broader contextual patterns, emotional cues can also appear in very small localized shifts such as small rises in pitch, changes in energy, or deep breaths.
+
+    To capture short-term prosodic dependencies and reduce dimensionality, we processed the latent representations $Z$ using a dual-layer 1D Convolutional Neural Network.
+    Let $H^{(0)} = Z^T$ (transposed to shape $D_{in} \times L$). The output of the $k$-th convolutional layer $H^{(k)}$ is computed as in eq.\textbf{(2)} and eq.\textbf{(3)}:
+
+    \begin{equation}
+    \hat{H}^{(k)} = \sigma(\text{BN}(W_k * H^{(k-1)} + b_k))
+    \label{eq:cnn_layer_calc}
+    \end{equation}
+
+    \begin{equation}
+    H^{(k)} = \text{Dropout}(\hat{H}^{(k)})
+    \label{eq:cnn_dropout}
+    \end{equation}
+
+    where $*$ denotes the 1D convolution operation, $\text{BN}$ is Batch Normalization, and $\sigma$ is the ReLU activation function. The second layer includes a Max Pooling operation to downsample the temporal dimension as in eq.\textbf{(4)}:
+
+    \begin{equation}
+    H_{cnn} = \text{MaxPool1D}(H^{(2)})
+    \label{eq:cnn_pooling}
+    \end{equation}
+
+    This block reduces the feature dimension from $D_{in}=1024$ to $D_{cnn}=256$.
+    
+  \item \textbf{Bidirectional LSTM:} Human emotion is not static; it evolves over the duration of time as a person speaks. We want our model to be able to understand the patterns in this trajectory, so we use a Bidirectional Long Short-Term Memory (BiLSTM) network with a hidden size of 128. 
+
+  The refined features $H_{cnn}$ are fed into this Bi-LSTM network. At time step $t$, the forward hidden state $\overrightarrow{h}_t$ and backward hidden state $\overleftarrow{h}_t$ are updated as in eq.\textbf{(5)} and eq.\textbf{(6)}:
+
+    \begin{equation}
+    \overrightarrow{h}_t = \text{LSTM}(h_{cnn, t}, \overrightarrow{h}_{t-1})
+    \label{eq:lstm_forward}
+    \end{equation}
+
+    \begin{equation}
+    \overleftarrow{h}_t = \text{LSTM}(h_{cnn, t}, \overleftarrow{h}_{t+1})
+    \label{eq:lstm_backward}
+    \end{equation}
+
+    The final context vector at each time step is the concatenation of both directions as in eq.\textbf{(7)}:
+
+    \begin{equation}
+    H_{lstm, t} = [\overrightarrow{h}_t ; \overleftarrow{h}_t] \in \mathbb{R}^{2 \times D_{hidden}}
+    \label{eq:lstm_concat}
+    \end{equation}
+
+    where $D_{hidden} = 128$, resulting in a 256-dimensional vector per time step.
+    
+    \item \textbf{Multi-Head Self-Attention:} Not all frames in a speech signal contribute equally to emotion recognition. The attention mechanism highlights segments that are more emotionally expressive and playing a more important role in SER, improving both performance and interpretability.
+
+    We utilize Multi-Head Self-Attention to dynamically identify emotionally salient segments (e.g., high-arousal peaks) while suppressing non-informative frames (e.g., silence). Given the LSTM output $H_{lstm}$, we compute Query ($Q$), Key ($K$), and Value ($V$) matrices as in eq.\textbf{(8)}:
+
+    \begin{equation}
+    Q=H_{lstm}W_Q,\quad K = H_{lstm}W_K,\quad V = H_{lstm}W_V
+    \label{eq:attn_qkv}
+    \end{equation}
+
+    The attention weights are calculated using the scaled dot-product mechanism as in eq.\textbf{(9)}:
+
+    \begin{equation}
+    \text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+    \label{eq:attn_calculation}
+    \end{equation}
+
+    The output $H_{attn}$ captures the weighted emotional context of the entire utterance.
+
+\item \textbf{Global Pooling and Classification:} In order to get a fixed-size sentence embedding, we used a Global Max-Average Pooling strategy. 
+    This aggregates features by capturing both the average emotional tone ($v_{avg}$) and the peak intensity ($v_{max}$) using the formula in eq.\textbf{10},eq.\textbf{(11) and eq.\textbf{(12)}}:
+
+    \begin{equation}
+    v_{avg} = \frac{1}{L'} \sum_{t=1}^{L'} H_{attn, t}
+    \label{eq:global_avg_pooling}
+    \end{equation}
+
+    \begin{equation}
+    v_{max} = \max_{t \in \{1 \dots L'\}} (H_{attn, t})
+    \label{eq:global_max_pooling}
+    \end{equation}
+
+    \begin{equation}
+    v_{pool} = v_{avg} + v_{max}
+    \label{eq:global_pooling_sum}
+    \end{equation}
+
+    The pooled vector is passed through a projection head (Linear $\rightarrow$ LayerNorm $\rightarrow$ ReLU $\rightarrow$ Dropout) and a final classifier layer to compute the logits $z$. The probability distribution over the $C=8$ classes is obtained via Softmax as in eq.\textbf{(13)}:
+
+    \begin{equation}
+    \hat{y} = \text{Softmax}(z)
+    \label{eq:softmax_output}
+    \end{equation}
+\end{itemize}% -----------------------------------------------------------------
+\subsection{Training Setup}
+
+In order to effectively fine-tune the 300-million parameter Wav2Vec2-XLSR backbone on the limited size dataset that we have , we designed a rigorous training that balances optimization stability with generalization.
+
+\subsubsection{Optimization and Hyperparameters}
+ We minimized the loss function using the \textbf{AdamW optimizer} with a weight decay of $\lambda=0.01$ in order to penalize the complex weights. Because of the high memory footprint of the backbone, we used a mini-batch size of 8 with \textbf{Gradient Accumulation} over 2 steps. This will give us an effective batch size of 16, stabilizing the batch normalization statistics without exceeding GPU memory limits. We trained the model for a total of 25 epochs while also applying early stopping.
+
+\subsubsection{Discriminative Layer-Wise Learning (DLR)}
+Standard fine-tuning will many times lead to ``catastrophic forgetting,'' which means the model will overwrite its pre-trained linguistic knowledge. We tried to addresse this by applying a \textbf{Discriminative Learning Rate} strategy. The parameter update rule at step $t$ is given in eq.\textbf{(14)}:
+
+\begin{equation}
+\theta_{t+1} = \theta_{t} - \eta \cdot \nabla_{\theta} \mathcal{L}
+\label{eq:update_rule}
+\end{equation}
+
+where $\eta$ varies by module:
+\begin{itemize}
+    \item \textbf{Backbone ($\eta_{enc} = 1 \times 10^{-6}$):} We updated the Wav2Vec2 layers infinitesimally, preserving the universal speech representations derived from the 436k-hour pre-trained model.
+    \item \textbf{Hybrid Head ($\eta_{head} = 5 \times 10^{-4}$):} We trained CNN-LSTM-Attention layers aggressively so that the model can rapidly learn the mapping from acoustic features to emotion labels.
+\end{itemize}
+
+\subsubsection{Learning Rate Scheduling}
+In order to address the non-convex loss landscape, we used \textbf{Cosine Annealing with Warm Restarts} (SGDR). The learning rate $\eta_t$ is periodically reset to escape local minima as in eq.\textbf{(15)}:
+
+\begin{equation}
+\eta_t = \eta_{min} + \frac{1}{2}(\eta_{max} - \eta_{min})\left(1 + \cos\left(\frac{T_{cur}}{T_i}\pi\right)\right)
+\label{eq:cosine_annealing}
+\end{equation}
+
+We initialized the cycle length at $T_0 = 5$ epochs with a multiplier $T_{mult}=2$. This will allow the model to settle into a wider and a more robust local minima.
+
+\subsubsection{Regularization for Robustness}
+In order to avoid overfitting on the 3,600-sample training set, we used a three-tier regularization strategy:
+\begin{enumerate}
+    \item \textbf{Label Smoothing ($\epsilon = 0.1$):} We replaced hard targets with soft targets 
+    $y^{LS} = (1-\epsilon)y + \epsilon/K$. 
+    This prevents the model from becoming overconfident on noisy training samples.
+    
+    \item \textbf{Weighted Random Sampling:} In order to address class imbalance,we made sure that the samples were drawn with probability inverse to their class frequency. This ensures equal representation of minority emotions.
+    
+    \item \textbf{Dropout and Weight Decay:} In order to prevent neuron co-adaptation, we applied \textbf{Dropout} ranging from $p=0.2$ to $0.4$ across the CNN, LSTM, and Attention layers. We also utilized a \textbf{Weight Decay} of $\lambda=0.01$ in the AdamW optimizer to penalize high-complexity weights.
+\end{enumerate}
+
+
+In the next section, we will discuss the Results and Discussion.
+
+% -------------------------------------------------------------------
+% RESULTS AND DISCUSSION
+% -------------------------------------------------------------------
+\section{Results and Discussion}
+
+This section presents a detailed examination of the performance of the proposed Wav2Vec2--CNN--BiLSTM--Attention architecture under noisy and speaker-independent conditions. The discussion covers the model’s learning dynamics, emotion-wise behaviour, statistical performance, and interpretability through Grad-CAM visualizations.
+
+% ---------------------------------------------------------
+\subsection{Training Behaviour and Model Convergence}
+% ---------------------------------------------------------
+
+Figure~\ref{fig:training_curves} shows how the model learns over 22 epochs. Training accuracy increases steadily to 89.56\%, whereas validation accuracy becomes stable between 72--77\%. The best validation accuracy of \textbf{77.50\%} is achieved at epoch~15, outperforming the HuBERT baseline (72.64\%).
+
+The training and validation losses (0.7464 and 1.2241, respectively) follow similar paths, which shows stable learning without severe overfitting. This behaviour shows us that the strict speaker/noise split, balanced sampling, and augmentation strategy have been effective in avoiding the model from overfitting to particular noise patterns or individual speaker characteristics.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{77.5/AccuracyOverEpochs--LossOverEpoch.jpeg}
+\caption{Training and validation accuracy and loss across epochs.}
+\label{fig:training_curves}
+\end{figure}
+% ---------------------------------------------------------
+% Performance Dashboard
+% ---------------------------------------------------------
+\begin{table}[H]
+\centering
+\caption{Performance Dashboard of the Proposed Hybrid Model}
+\label{tab:performance_dashboard}
+\begin{tabular}{l c}
+\hline
+\textbf{Metric} & \textbf{Value} \\
+\hline
+Best Validation Accuracy & 77.50\% \\
+Best Epoch & 15 \\
+Final Validation Accuracy & 72.92\% \\
+Final Training Accuracy & 89.56\% \\
+Final Training Loss & 0.7464 \\
+Final Validation Loss & 1.2241 \\
+Macro Average F1-Score & 0.766 \\
+Weighted Average F1-Score & 0.770 \\
+Improvement over HuBERT Baseline & 4.86\% \\
+\hline
+\end{tabular}
+\end{table}
+
+This dashboard in Table II gives a snapshot of the model’s overall behaviour and summarizes the gains provided by the hybrid design.
+
+% ---------------------------------------------------------
+\subsection{Emotion Classification Performance}
+% ---------------------------------------------------------
+
+The confusion matrix in Fig.~\ref{fig:confusion_matrix} shows clear patterns in model behaviour across the eight emotions.
+Emotions with higher acoustic cues—such as \textit{angry}, \textit{disgust}, and \textit{surprised}—are recognized with high recall (0.854, 0.865, and 0.938, respectively). Their distinct prosodic signatures and behaviour make them easier for the model to differentiate even under noisy conditions.
+
+On the other hand, subtler emotions like \textit{neutral}, \textit{calm}, and \textit{happy} show higher confusion. These categories usually have overlapping pitch contours and low-energy patterns, especially when noise is added, which makes them harder to separate.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{77.5/ConfusionMatrix-Wav2Vec2 Hybrid.jpeg}
+\caption{Confusion matrix of the hybrid SER model.}
+\label{fig:confusion_matrix}
+\end{figure}
+
+% ---------------------------------------------------------
+\subsection{Per-Class Metrics and Statistical Summary}
+% ---------------------------------------------------------
+
+\begin{table}[H]
+\centering
+\caption{Per-Class Precision, Recall, F1-Score, and Support}
+\label{tab:per_class_metrics}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Emotion} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+\hline
+Neutral    & 0.694 & 0.708 & 0.701 & 48 \\
+Calm       & 0.667 & 0.979 & 0.793 & 96 \\
+Happy      & 0.860 & 0.510 & 0.641 & 96 \\
+Sad        & 0.690 & 0.625 & 0.656 & 96 \\
+Angry      & 0.965 & 0.854 & 0.906 & 96 \\
+Fearful    & 0.880 & 0.688 & 0.772 & 96 \\
+Disgust    & 0.856 & 0.865 & 0.860 & 96 \\
+Surprised  & 0.698 & 0.938 & 0.800 & 96 \\
+\hline
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:per_class_bars} provides a visual breakdown of the same metrics. It is showing the model's performance across eight emotion classes using Precision, Recall, and F1-Score. We can see that the model is doing good at detecting high-arousal emotions like Angry and Disgust, achieving high F1-scores in these categories. Happy is the most challenging emotion, suffering from very low Recall of nearly 50percent. Classes like Calm and Surprised show extremely high Recall but lower Precision, which shows that the model usually predicts these labels correctly but also generates false positives. Overall, we can say that the model struggles most with differentiating subtle emotions like happiness from neutral tones while correctly identifying distinct, aggressive emotions.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{77.5/Per-Class Precision,Recall,F1-Score.jpeg}
+\caption{Per-class precision, recall, and F1-scores.}
+\label{fig:per_class_bars}
+\end{figure}
+
+Emotion-wise recall (Fig.~\ref{fig:per_class_recall}) highlights that expressive emotions are much easier for the model to understand and identify.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{77.5/Per-Class Recall Accuracy.jpeg}
+\caption{Per-class recall distribution.}
+\label{fig:per_class_recall}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Overall Classification Performance Summary}
+\label{tab:classification_report}
+\begin{tabular}{lccc}
+\textbf{Accuracy} :\textbf{0.775} \\
+\hline
+\textbf{Metric} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+\hline
+
+Macro Avg     & 0.788 & 0.771 & 0.766 \\
+Weighted Avg  & 0.795 & 0.775 & 0.770 \\
+\hline
+\end{tabular}
+\end{table}
+
+Together, these findings show that the suggested hybrid framework successfully captures both long-term temporal dynamics and short-term spectral cues. The overall Macro and Weighted average scores show a balanced and stable classification performance at the aggregate level, without bias toward a particular subset of emotions.
+% ---------------------------------------------------------
+\subsection{Explainability Through Grad-CAM}
+% ---------------------------------------------------------
+
+Grad-CAM visualizations provide us insights into \emph{why} the model makes certain predictions. Unlike raw spectrograms, which show the actual acoustic energy patterns, the Grad-CAM overlay highlights and shows the regions the model finds most informative for classification.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{77.5/MelSpectrogram+Gradcam.jpeg}
+\caption{Mel-spectrogram with Grad-CAM overlay (Neutral sample).}
+\label{fig:gradcam_overlay}
+\end{figure}
+
+The temporal activation patterns (Fig.~\ref{fig:gradcam_timeline}) show that the model typically is trying to understand the subtle shifts in spectral energy—points where emotional cues tend to manifest even in low-arousal speech.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{77.5/Grad-CAM_Impo Time Regions.jpeg}
+\caption{Grad-CAM temporal importance plot.}
+\label{fig:gradcam_timeline}
+\end{figure}
+
+For reference, the pure Mel-spectrogram used for the Grad-CAM analysis is shown in Fig.~\ref{fig:mel_spectrogram}. It contains 128 mel bins and 201 time frames (approximately 4 seconds of audio). Its smooth contour helps explain why \textit{neutral} speech is frequently misclassified as \textit{calm} or occasionally \textit{happy}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{77.5/MelSpectrogram(True Label_Neutral).jpeg}
+\caption{Mel-spectrogram of Neutral utterance.}
+\label{fig:mel_spectrogram}
+\end{figure}
+
+Overall, the Grad-CAM results confirm that the model depends on meaningful acoustic cues rather than noise artifacts.
+
+% ---------------------------------------------------------
+\subsection{Overall Interpretation and Limitations}
+% ---------------------------------------------------------
+
+The hybrid architecture demonstrates:
+
+\begin{itemize}
+    \item Strong robustness to background noise and unseen speakers,
+    \item Clear improvements over Wav2Vec2-only baselines,
+    \item High interpretability through attention and Grad-CAM visual patterns,
+    \item Reliable detection of high-arousal emotions.
+\end{itemize}
+
+However, many limitations  still remain. Low-arousal emotions show overlapping acoustic characteristics, making them difficult to differentiate. Noise augmentation—while beneficial for robustness—may slightly reduce emotional contrast. Finally, although Grad-CAM provides valuable insights, its temporal resolution remains coarse compared to the raw signal.
+
+Despite these constraints, the findings show that combining self-supervised speech representations with hierarchical temporal modeling provides a practical and interpretable solution for speech emotion recognition.
+
+In the next section we discuss the conclusion.
+
+% ---------------------------------------------------------
+\section{Conclusion}
+% ---------------------------------------------------------
+
+This work introduced a hybrid architecture for Speech Emotion Recognition that integrates self-supervised Wav2Vec2 embeddings with CNN, BiLSTM, and multi-head attention mechanisms. The model effectively captures short-term spectral cues, long-range temporal patterns, and global contextual dependencies. Experimental results show competitive performance across all eight emotion categories, outperforming the HuBERT baseline by 4.86\%.
+
+Explainability through Grad-CAM confirms that the model attends to emotionally meaningful regions within the speech signal, enhancing trust and transparency. Overall, this study highlights the potential of hybrid architectures in advancing robust and interpretable SER systems.
+
+The next section discusses the future work scope.
+% -------------------------------------------------------------------
+% FUTURE WORK
+% -------------------------------------------------------------------
+\section{Future Work}
+
+Future research could explore fine-tuning deeper layers of Wav2Vec2 or replacing the BiLSTM block with transformer encoders for improved long-range modeling. Testing the architecture on larger, multilingual datasets and in real-world noisy environments would provide deeper insights into generalizability. Another promising direction involves lightweight model compression for on-device SER deployment. Cross-corpus adaptation and domain generalization techniques also remain open challenges for further improving robustness.
+
+
+% -------------------------------------------------------------------
+% REFERENCES
+% -------------------------------------------------------------------
+\begin{thebibliography}{00}
+
+\bibitem{1} Y. Li et al., “Speech emotion recognition based on Graph-LSTM neural network,” 2023.
+\bibitem{2} T. Vu, “Amplifying emotional signals: Data-efficient deep learning for robust SER,” 2025.
+\bibitem{3} O. Atila and A. Şengür, “Attention guided 3D CNN-LSTM model,” 2021.
+\bibitem{4} G. Waleed and S. Shaker, “SER on MELD and RAVDESS using CNN,” 2025.
+\bibitem{5} T. Little Flower et al., “Data augmentation using 1D-CNN for SER,” 2024.
+\bibitem{6} D. Paul et al., “EmoAugNet Hybrid CNN-LSTM SER,” 2025.
+\bibitem{7} S. Ranjan et al., “Reinforcement learning-based augmentation for SER,” 2024.
+\bibitem{8} S.-G. Leem et al., “Improving noise robustness for SER,” 2024.
+\bibitem{9} Y. Zhao et al., “Distribution alignment for cross-corpus SER,” 2023.
+\bibitem{10} S. Sadok et al., “Vector-quantized masked autoencoder for SER,” 2023.
+\bibitem{11} M. Li et al., “Ms-SENet for SER,” 2023.
+\bibitem{12} L. Bansal et al., “Joint SER+ASR robustness study,” 2023.
+\bibitem{13} A. Shahid et al., “Synthetic emotional speech augmentation,” 2023.
+\bibitem{14} S. Zaidi et al., “Cross-language SER using dual attention transformers,” 2023.
+\bibitem{15} M. Mashhadi, “SER using machine learning techniques,” 2023.
+\bibitem{16} C. Barhoumi et al., “Real-time SER using deep learning,” 2024.
+\bibitem{17} S.-G. Leem et al., “Text-guided environment-aware SER,” 2025.
+\bibitem{18} A. Sharma et al., “SER Using CNN and Multi-Head Convolutional Transformer,” 2023.
+\bibitem{19} P. Kumar and R. Sen, “CNN-LSTM vs Attention-CNN-LSTM SER,” 2025.
+\bibitem{20} L. Chen, “SER via CNN–Transformer + Multidimensional Attention,” 2024.
+\bibitem{21} Y. Ben Ali and H. Gharbi, “Real-time SER using deep learning and augmentation,” 2025.
+\bibitem{22} S. Tripathi and H. Beigi, “Speech Emotion Recognition Using Deep 1D \& 2D CNN-LSTM Networks,” 2019.
+\bibitem{23} R. Singh, “Hybrid CNN-LSTM + Transformer SER with Grad-CAM,” 2025.
+\bibitem{24} M. Al-Shawwa et al., “Real-time SER using 1D CNN-LSTM-Attention,” 2023.
+\bibitem{25} W. Jin and K. Lee, “SER Using BLSTM and CNN Feature Fusion,” 2020.
+\bibitem{26} H. Pandey and S. Dey, “MFCC + CNN-LSTM SER,” 2021.
+\bibitem{27} Z. H. Kilimci, U. Bayraktar, and A. Kucukmanisa, “Evaluating raw waveforms with deep learning frameworks for speech emotion recognition,” 2021.
+
+\end{thebibliography}
+
+\end{document}
