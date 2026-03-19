@@ -192,16 +192,7 @@ The project includes **Grad-CAM** (Gradient-weighted Class Activation Mapping) a
 
 ## 📝 Citation
 
-If you use this work, please cite:
-
-```bibtex
-@inproceedings{priyanka2026hybrid,
-  title     = {Hybrid Wav2Vec2--CNN--BiLSTM with Multi-Head Self-Attention for Noise Robust Speech Emotion Recognition},
-  author    = {Priyanka, N D and Patil, Divya and Patil, Swateja and Undodi, Harshavardhana and Konnurmath, Guruprasad},
-  booktitle = {IEEE Conference},
-  year      = {2026}
-}
-```
+This paper is currently under review. Citation details will be updated upon publication.
 
 ---
 
